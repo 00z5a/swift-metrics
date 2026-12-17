@@ -1233,11 +1233,11 @@ internal final class AccumulatingMeter: MeterHandler, @unchecked Sendable {
             return
         }
 
-        let newValue: Double = self.lock.withLock {
+        // Record while holding the lock so that the backend sees the values in the order in which they were computed.
+        self.lock.withLockVoid {
             self.value += amount
-            return self.value
+            self.recorderHandler.record(self.value)
         }
-        self.recorderHandler.record(newValue)
     }
 
     func decrement(by amount: Double) {
@@ -1259,18 +1259,19 @@ internal final class AccumulatingMeter: MeterHandler, @unchecked Sendable {
             return
         }
 
-        let newValue: Double = self.lock.withLock {
+        // Record while holding the lock so that the backend sees the values in the order in which they were computed.
+        self.lock.withLockVoid {
             self.value -= amount
-            return self.value
+            self.recorderHandler.record(self.value)
         }
-        self.recorderHandler.record(newValue)
     }
 
     private func _set(_ value: Double) {
+        // Record while holding the lock so that the backend sees the values in the order in which they were computed.
         self.lock.withLockVoid {
             self.value = value
+            self.recorderHandler.record(value)
         }
-        self.recorderHandler.record(value)
     }
 
     func destroy() {
